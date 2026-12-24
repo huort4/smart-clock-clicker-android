@@ -35,12 +35,23 @@ object ClickEngine {
     @Volatile
     var captureActive: Boolean = false
 
+    const val OFF_TEXT = "کلیکر خاموش است"
+    const val ON_TEXT = "کلیکر روشن شد — دکمه شناور ▶ را بزنید"
+
+    @Volatile
+    var powered: Boolean = true
+        private set
+
     @Volatile
     var running: Boolean = false
         private set
 
     @Volatile
     var statusText: String = "آماده — دکمه شناور را بزنید"
+        private set
+
+    @Volatile
+    var lastPlanText: String = ""
         private set
 
     @Volatile
@@ -69,6 +80,11 @@ object ClickEngine {
     }
 
     fun setRunning(value: Boolean) {
+        if (value && !powered) {
+            statusText = OFF_TEXT
+            postStatus(true)
+            return
+        }
         running = value
         resetRound()
         phase = Phase.WAITING
@@ -77,6 +93,26 @@ object ClickEngine {
         } else {
             "متوقف شد"
         }
+        postStatus(true)
+    }
+
+    /** Turns the clicker fully off: stops the current round and blocks every frame and tap. */
+    fun shutdown() {
+        powered = false
+        running = false
+        phase = Phase.WAITING
+        resetRound()
+        statusText = OFF_TEXT
+        postStatus(true)
+    }
+
+    /** Turns the clicker back on. It stays idle until the user presses the floating button. */
+    fun powerOn() {
+        powered = true
+        running = false
+        phase = Phase.WAITING
+        resetRound()
+        statusText = ON_TEXT
         postStatus(true)
     }
 
@@ -95,7 +131,7 @@ object ClickEngine {
     /** Called from the capture thread for each new screen frame. */
     fun onFrame(nowMs: Long, pixels: PixelSource) {
         val s = settings
-        if (!captureActive || !running || !s.enabled) return
+        if (!captureActive || !running || !s.enabled || !powered) return
 
         val green = isGreenAt(pixels, s.stopX, s.stopY)
 
