@@ -22,9 +22,9 @@ import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
+import com.huort4.smartclockclicker.Diagnostics
 import com.huort4.smartclockclicker.detector.PixelSource
 import com.huort4.smartclockclicker.engine.ClickEngine
-import java.nio.ByteBuffer
 
 /**
  * Foreground service with MediaProjection. It mirrors the screen into an ImageReader and
@@ -53,12 +53,25 @@ class ScreenCaptureService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action != ACTION_START) {
+            Diagnostics.log("Capture", "start without START action, stopping")
             stopSelf()
             return START_NOT_STICKY
         }
+        return try {
+            handleStart(intent)
+        } catch (e: Exception) {
+            Diagnostics.captureError = "${e.javaClass.simpleName}: ${e.message}"
+            Diagnostics.error("Capture", "start failed", e)
+            stopSelf()
+            START_NOT_STICKY
+        }
+    }
+
+    private fun handleStart(intent: Intent): Int {
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         @Suppress("DEPRECATION")
         val resultData: Intent? = intent.getParcelableExtra(EXTRA_RESULT_DATA)
+        Diagnostics.log("Capture", "start requested, resultCode=$resultCode, hasData=${resultData != null}")
 
         createChannel()
         val notification = buildNotification()
@@ -70,19 +83,18 @@ class ScreenCaptureService : Service() {
 
         if (mediaProjection != null) return START_NOT_STICKY
         if (resultData == null) {
-            stopSelf()
-            return START_NOT_STICKY
+            return fail("داده اجازه ضبط صفحه خالی است")
         }
 
         val projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         val projection = try {
             projectionManager.getMediaProjection(resultCode, resultData)
         } catch (e: Exception) {
+            Diagnostics.error("Capture", "getMediaProjection failed", e)
             null
         }
         if (projection == null) {
-            stopSelf()
-            return START_NOT_STICKY
+            return fail("MediaProjection ساخته نشد")
         }
         mediaProjection = projection
 
@@ -93,6 +105,7 @@ class ScreenCaptureService : Service() {
 
         projection.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() {
+                Diagnostics.log("Capture", "projection stopped by system")
                 stopSelf()
             }
         }, h)
@@ -115,10 +128,23 @@ class ScreenCaptureService : Service() {
             null,
             h
         )
+        if (virtualDisplay == null) {
+            return fail("VirtualDisplay ساخته نشد")
+        }
 
         isRunning = true
+        Diagnostics.captureError = null
+        Diagnostics.framesSeen = 0L
         ClickEngine.captureActive = true
         ClickEngine.refreshStatusNow()
+        Diagnostics.log("Capture", "recording ${width}x$height")
+        return START_NOT_STICKY
+    }
+
+    private fun fail(message: String): Int {
+        Diagnostics.captureError = message
+        Diagnostics.error("Capture", message)
+        stopSelf()
         return START_NOT_STICKY
     }
 
@@ -144,6 +170,10 @@ class ScreenCaptureService : Service() {
             null
         } ?: return
         try {
+            Diagnostics.framesSeen++
+            if (Diagnostics.framesSeen == 1L) {
+                Diagnostics.log("Capture", "first frame ${image.width}x${image.height}")
+            }
             if (!ClickEngine.running || !ClickEngine.captureActive) return
             val plane = image.planes[0]
             val buffer = plane.buffer
@@ -165,6 +195,7 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onDestroy() {
+        if (isRunning) Diagnostics.log("Capture", "service stopped")
         isRunning = false
         ClickEngine.captureActive = false
         ClickEngine.refreshStatusNow()
@@ -215,7 +246,7 @@ class ScreenCaptureService : Service() {
 
 /** Reads ARGB pixels straight from the ImageReader buffer (RGBA_8888). */
 class BufferPixelSource(
-    private val buffer: ByteBuffer,
+    private val buffer: java.nio.ByteBuffer,
     private val rowStride: Int,
     private val pixelStride: Int,
     private val width: Int,
