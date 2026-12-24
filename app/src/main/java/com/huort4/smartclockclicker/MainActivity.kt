@@ -53,6 +53,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnOverlayTest: Button
     private lateinit var btnOverlayPermission: Button
     private lateinit var btnAppSettings: Button
+    private lateinit var btnPowerOff: Button
+    private lateinit var btnPowerOn: Button
 
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTick = object : Runnable {
@@ -117,6 +119,8 @@ class MainActivity : AppCompatActivity() {
         btnOverlayTest = findViewById(R.id.btnOverlayTest)
         btnOverlayPermission = findViewById(R.id.btnOverlayPermission)
         btnAppSettings = findViewById(R.id.btnAppSettings)
+        btnPowerOff = findViewById(R.id.btnPowerOff)
+        btnPowerOn = findViewById(R.id.btnPowerOn)
 
         val loaded = SettingsStore.load(this)
         ClickEngine.settings = loaded
@@ -144,13 +148,22 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "ضبط صفحه از قبل فعال است", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                requestCapture()
+            startCaptureFlow()
+        }
+
+        btnPowerOff.setOnClickListener {
+            Power.shutdown(this)
+            Toast.makeText(this, "کلیکر خاموش شد", Toast.LENGTH_SHORT).show()
+            refreshStatus()
+        }
+
+        btnPowerOn.setOnClickListener {
+            Power.turnOn()
+            Toast.makeText(this, "کلیکر روشن شد", Toast.LENGTH_SHORT).show()
+            if (!ScreenCaptureService.isRunning) {
+                startCaptureFlow()
             }
+            refreshStatus()
         }
 
         btnOverlayTest.setOnClickListener {
@@ -182,6 +195,16 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Toast.makeText(this, "صفحه تنظیمات برنامه باز نشد", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    private fun startCaptureFlow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            requestCapture()
         }
     }
 
@@ -251,13 +274,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         val floatLine = "دکمه شناور ▶: " + when {
+            !ClickEngine.powered -> "پنهان است چون کلیکر خاموش است — «روشن کردن» را بزنید"
             !connected -> "دیده نمی‌شود چون سرویس دسترس‌پذیری وصل نیست"
             Diagnostics.overlayError == null -> "روی صفحه نمایش داده شد ✓"
             else -> "خطا: ${Diagnostics.overlayError}"
         }
 
+        val powered = ClickEngine.powered
+        val powerLine = if (powered) {
+            "کلیکر: روشن است ✓"
+        } else {
+            "کلیکر: خاموش است ✗ — هیچ کاری انجام نمی‌دهد"
+        }
         val errLine = Diagnostics.lastError?.let { "\nآخرین خطا: $it" } ?: ""
-        tvStatus.text = "$accLine\n$permLine\n$capLine\n$floatLine$errLine"
+        tvStatus.text = "$powerLine\n$accLine\n$permLine\n$capLine\n$floatLine$errLine"
+        btnPowerOff.isEnabled = powered
+        btnPowerOn.isEnabled = !powered
         tvLog.text = Diagnostics.recentLog().ifEmpty { "هنوز رویدادی ثبت نشده" }
 
         btnCapture.text = if (cap) "۲) ضبط صفحه فعال است ✓" else "۲) فعال کردن ضبط صفحه"
