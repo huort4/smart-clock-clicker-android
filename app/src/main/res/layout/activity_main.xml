@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F5F5"
+    android:layoutDirection="rtl"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Smart Clock Clicker"
+            android:textColor="#1E88E5"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:gravity="right" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="کلیکر خودکار برای بازی Stop the Clock"
+            android:textColor="#555555"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="#E3F2FD"
+            android:padding="10dp"
+            android:text="وضعیت: —"
+            android:textColor="#0D47A1"
+            android:textSize="13sp" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/swEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="روشن بودن کلیکر"
+            android:textSize="16sp" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/swAutoStart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="زدن خودکار دکمه Start در اول هر دور"
+            android:textSize="16sp" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/swMarkers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="نمایش نشانگرهای کالیبراسیون روی صفحه"
+            android:textSize="16sp" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="ناحیه ساعت (پیکسل صفحه)" />
+
+        <LinearLayout style="@style/Row">
+            <EditText android:id="@+id/etRegionX" style="@style/NumField" android:hint="x" />
+            <EditText android:id="@+id/etRegionY" style="@style/NumField" android:hint="y" />
+            <EditText android:id="@+id/etRegionW" style="@style/NumField" android:hint="عرض" />
+            <EditText android:id="@+id/etRegionH" style="@style/NumField" android:hint="ارتفاع" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="مرکز و شعاع ساعت (پیکسل صفحه)" />
+
+        <LinearLayout style="@style/Row">
+            <EditText android:id="@+id/etCenterX" style="@style/NumField" android:hint="مرکز x" />
+            <EditText android:id="@+id/etCenterY" style="@style/NumField" android:hint="مرکز y" />
+            <EditText android:id="@+id/etRadius" style="@style/NumField" android:hint="شعاع" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="رنگ عقربه" />
+
+        <RadioGroup
+            android:id="@+id/rgHand"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbWhite"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="سفید روی زمینه تیره" />
+
+            <RadioButton
+                android:id="@+id/rbBlack"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="مشکی روی زمینه روشن" />
+        </RadioGroup>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="نقطه دکمه Stop (سبز)" />
+
+        <LinearLayout style="@style/Row">
+            <EditText android:id="@+id/etStopX" style="@style/NumField" android:hint="x" />
+            <EditText android:id="@+id/etStopY" style="@style/NumField" android:hint="y" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="نقطه دکمه Start (آبی)" />
+
+        <LinearLayout style="@style/Row">
+            <EditText android:id="@+id/etStartX" style="@style/NumField" android:hint="x" />
+            <EditText android:id="@+id/etStartY" style="@style/NumField" android:hint="y" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="تأخیر کلیک (میلی‌ثانیه)" />
+
+        <EditText
+            android:id="@+id/etLeadMs"
+            style="@style/NumField"
+            android:layout_width="match_parent"
+            android:hint="پیش‌فرض ۸۰" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="اگر عقربه بعد از ۱۲ ایستاد، این عدد را کم کنید. اگر قبل از ۱۲ ایستاد، زیاد کنید."
+            android:textColor="#666666"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="ذخیره تنظیمات" />
+
+        <Button
+            android:id="@+id/btnAccessibility"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="۱) فعال کردن دسترسی دسترس‌پذیری" />
+
+        <Button
+            android:id="@+id/btnCapture"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="۲) فعال کردن ضبط صفحه" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="راهنما: اول تنظیمات را ذخیره کنید. با روشن بودن «نمایش نشانگرها» می‌توانید جای دایره ساعت و نقطه‌های Stop و Start را روی صفحه ببینید. سپس ضبط صفحه را فعال کنید، بازی را باز کنید و دکمه شناور ▶ را بزنید."
+            android:textColor="#555555"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>
