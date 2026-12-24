@@ -25,7 +25,7 @@ import kotlin.math.abs
 
 /**
  * Floating overlay: a draggable round button that starts and stops the clicker, a status line,
- * and optional calibration markers.
+ * a close (✕) button that turns the clicker fully off, and optional calibration markers.
  *
  * With a connected accessibility service the windows use TYPE_ACCESSIBILITY_OVERLAY, so no
  * "display over other apps" permission is needed. If that fails on some phones, or when the
@@ -51,6 +51,23 @@ class OverlayController private constructor(
         fun detachService() {
             serviceOverlay?.dispose()
             serviceOverlay = null
+        }
+
+        /** Removes the floating window after the clicker is turned off. */
+        fun hideService() {
+            serviceOverlay?.dispose()
+            serviceOverlay = null
+        }
+
+        /** Shows the floating window again after the clicker is turned on. */
+        fun showServiceIfConnected() {
+            if (!ClickEngine.powered) return
+            val service = ClockAccessibilityService.instance ?: return
+            if (serviceOverlay == null) {
+                attachService(service)
+            } else {
+                serviceOverlay?.refresh()
+            }
         }
 
         fun refreshService() {
@@ -168,6 +185,10 @@ class OverlayController private constructor(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = (6 * density).toInt() })
 
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
             val size = (58 * density).toInt()
             val btn = TextView(context).apply {
                 gravity = Gravity.CENTER
@@ -176,7 +197,35 @@ class OverlayController private constructor(
                 text = if (testMode) "✔" else "▶"
                 setBackgroundResource(R.drawable.bg_btn_start)
             }
-            root.addView(btn, LinearLayout.LayoutParams(size, size))
+            row.addView(btn, LinearLayout.LayoutParams(size, size))
+
+            val closeSize = (36 * density).toInt()
+            val closeBtn = TextView(context).apply {
+                gravity = Gravity.CENTER
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                text = "✕"
+                contentDescription = "خاموش کردن"
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.argb(230, 198, 40, 40))
+                    setStroke((2 * density).toInt(), Color.WHITE)
+                }
+            }
+            row.addView(closeBtn, LinearLayout.LayoutParams(closeSize, closeSize).apply {
+                marginStart = (6 * density).toInt()
+            })
+            closeBtn.setOnClickListener {
+                if (testMode) {
+                    testOverlay?.dispose()
+                    testOverlay = null
+                } else {
+                    com.huort4.smartclockclicker.Power.shutdown(context)
+                }
+            }
+            root.addView(row, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
 
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -285,6 +334,12 @@ class OverlayController private constructor(
             }
             return
         }
+        if (!ClickEngine.powered) {
+            panel?.visibility = View.GONE
+            markerView?.visibility = View.GONE
+            return
+        }
+        panel?.visibility = View.VISIBLE
         val s = ClickEngine.settings
         val running = ClickEngine.running
         button?.let {
@@ -299,7 +354,7 @@ class OverlayController private constructor(
         }
         markerView?.let {
             it.updateSettings(s)
-            val want = if (s.showMarkers) View.VISIBLE else View.GONE
+            val want = if (s.showMarkers && ClickEngine.powered) View.VISIBLE else View.GONE
             if (it.visibility != want) {
                 it.visibility = want
                 if (want == View.VISIBLE && panel != null) {
