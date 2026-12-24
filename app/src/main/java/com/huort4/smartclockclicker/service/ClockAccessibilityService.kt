@@ -6,6 +6,7 @@ import android.graphics.Path
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
+import com.huort4.smartclockclicker.Diagnostics
 import com.huort4.smartclockclicker.engine.ClickEngine
 import com.huort4.smartclockclicker.ui.OverlayController
 
@@ -19,13 +20,18 @@ class ClockAccessibilityService : AccessibilityService() {
             private set
     }
 
-    private var overlay: OverlayController? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
-        overlay = OverlayController(this).also { it.show() }
+        Diagnostics.accessibilityConnected = true
+        Diagnostics.log("Accessibility", "service connected")
+        try {
+            OverlayController.attachService(this)
+        } catch (e: Exception) {
+            Diagnostics.error("Accessibility", "overlay attach failed", e)
+        }
         ClickEngine.attachAccessibility(this)
     }
 
@@ -34,8 +40,13 @@ class ClockAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
-        OverlayController.hide(this)
-        overlay = null
+        Diagnostics.log("Accessibility", "service destroyed")
+        Diagnostics.accessibilityConnected = false
+        try {
+            OverlayController.detachService()
+        } catch (e: Exception) {
+            // ignored
+        }
         ClickEngine.detachAccessibility(this)
         if (instance === this) instance = null
         super.onDestroy()
@@ -44,21 +55,27 @@ class ClockAccessibilityService : AccessibilityService() {
     /** Taps the screen at screen coordinates (x, y). Safe to call from any thread. */
     fun tap(x: Float, y: Float): Boolean {
         if (x <= 0f || y <= 0f) return false
-        return try {
-            val path = Path().apply { moveTo(x, y) }
-            val gesture = GestureDescription.Builder()
-                .addStroke(GestureDescription.StrokeDescription(path, 0L, 48L))
-                .build()
-            dispatchGesture(gesture, null, null)
-        } catch (e: Exception) {
-            false
+        mainHandler.post {
+            try {
+                val path = Path().apply { moveTo(x, y) }
+                val gesture = GestureDescription.Builder()
+                    .addStroke(GestureDescription.StrokeDescription(path, 0L, 48L))
+                    .build()
+                val sent = dispatchGesture(gesture, null, null)
+                if (!sent) {
+                    Diagnostics.error("Accessibility", "tap was not sent at ($x, $y)")
+                }
+            } catch (e: Exception) {
+                Diagnostics.error("Accessibility", "tap failed at ($x, $y)", e)
+            }
         }
+        return true
     }
 
     /** Refresh the overlay button and status text on the main thread. */
     fun postOverlayRefresh() {
         mainHandler.post {
-            overlay?.refresh()
+            OverlayController.refreshService()
         }
     }
 }
