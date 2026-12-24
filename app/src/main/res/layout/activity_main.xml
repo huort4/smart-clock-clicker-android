@@ -164,6 +164,37 @@
             android:layout_marginTop="4dp"
             android:text="۲) فعال کردن ضبط صفحه" />
 
+        <Button
+            android:id="@+id/btnOverlayTest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="تست: نمایش دکمه شناور روی همین صفحه" />
+
+        <Button
+            android:id="@+id/btnOverlayPermission"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="۳) اجازه نمایش روی برنامه‌های دیگر (توصیه می‌شود)" />
+
+        <Button
+            android:id="@+id/btnAppSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="باز کردن تنظیمات برنامه (برای «تنظیمات محدود»)" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="#FFF3E0"
+            android:padding="10dp"
+            android:text="نکته اندروید ۱۳ و ۱۴: اگر در صفحه دسترس‌پذیری کلید Smart Clock Clicker خاکستری بود یا پیام «تنظیمات محدود» آمد، دکمه «باز کردن تنظیمات برنامه» را بزنید، از سه‌نقطه بالای صفحه «اجازه دادن به تنظیمات محدود / Allow restricted settings» را انتخاب کنید، بعد دوباره سرویس دسترس‌پذیری را روشن کنید."
+            android:textColor="#5D4037"
+            android:textSize="12sp" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -171,5 +202,26 @@
             android:text="راهنما: اول تنظیمات را ذخیره کنید. با روشن بودن «نمایش نشانگرها» می‌توانید جای دایره ساعت و نقطه‌های Stop و Start را روی صفحه ببینید. سپس ضبط صفحه را فعال کنید، بازی را باز کنید و دکمه شناور ▶ را بزنید."
             android:textColor="#555555"
             android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="رویدادهای اخیر (برای رفع اشکال)"
+            android:textColor="#333333"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="#EEEEEE"
+            android:padding="8dp"
+            android:text="—"
+            android:textColor="#333333"
+            android:textSize="11sp"
+            android:typeface="monospace" />
     </LinearLayout>
 </ScrollView>
