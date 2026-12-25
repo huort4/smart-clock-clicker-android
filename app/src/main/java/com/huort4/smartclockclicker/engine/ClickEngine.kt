@@ -96,6 +96,12 @@ object ClickEngine {
         postStatus(true)
     }
 
+    /** Toggles the running state; returns true when the clicker is now running. */
+    fun toggleRunning(): Boolean {
+        setRunning(!running)
+        return running
+    }
+
     /** Turns the clicker fully off: stops the current round and blocks every frame and tap. */
     fun shutdown() {
         powered = false
