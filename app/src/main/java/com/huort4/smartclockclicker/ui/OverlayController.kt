@@ -17,7 +17,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.huort4.smartclockclicker.Diagnostics
+import com.huort4.smartclockclicker.FEEDBACK_TEST_BUTTON_WORKS
 import com.huort4.smartclockclicker.R
+import com.huort4.smartclockclicker.floatingCloseFeedback
+import com.huort4.smartclockclicker.floatingToggleFeedback
 import com.huort4.smartclockclicker.engine.ClickEngine
 import com.huort4.smartclockclicker.service.ClockAccessibilityService
 import com.huort4.smartclockclicker.service.ScreenCaptureService
@@ -25,7 +28,7 @@ import kotlin.math.abs
 
 /**
  * Floating overlay: a draggable round button that starts and stops the clicker, a status line,
- * a close (✕) button that turns the clicker fully off, and optional calibration markers.
+ * and optional calibration markers.
  *
  * With a connected accessibility service the windows use TYPE_ACCESSIBILITY_OVERLAY, so no
  * "display over other apps" permission is needed. If that fails on some phones, or when the
@@ -86,6 +89,8 @@ class OverlayController private constructor(
                 testOverlay = null
                 return false
             }
+            c.refresh()
+            Diagnostics.log("Overlay", "test button shown")
             Handler(Looper.getMainLooper()).postDelayed({
                 if (testOverlay === c) {
                     c.dispose()
@@ -158,8 +163,12 @@ class OverlayController private constructor(
         val ok = panel != null
         if (ok) {
             Diagnostics.log("Overlay", "button shown (type=$type)")
-        } else if (errors.isEmpty()) {
-            errors.append("پنجره شناور اضافه نشد")
+        } else {
+            // Do not leave a half-added marker window behind when the button failed.
+            disposeWindows()
+            if (errors.isEmpty()) {
+                errors.append("پنجره شناور اضافه نشد")
+            }
         }
         return ok
     }
@@ -180,6 +189,10 @@ class OverlayController private constructor(
                     cornerRadius = 8f * density
                 }
                 maxWidth = (230 * density).toInt()
+                if (testMode) {
+                    text = "تست دکمه شناور — برای بستن بزنید"
+                    visibility = View.VISIBLE
+                }
             }
             root.addView(statusTv, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -217,10 +230,18 @@ class OverlayController private constructor(
             })
             closeBtn.setOnClickListener {
                 if (testMode) {
+                    Diagnostics.log("Overlay", "test close tapped")
+                    toast(context, "دکمه ✕ زده شد: پنجره تست بسته شد")
                     testOverlay?.dispose()
                     testOverlay = null
                 } else {
-                    com.huort4.smartclockclicker.Power.shutdown(context)
+                    Diagnostics.log("Overlay", "floating close tapped")
+                    try {
+                        com.huort4.smartclockclicker.Power.shutdown(context)
+                    } catch (e: Exception) {
+                        Diagnostics.error("Overlay", "close button failed", e)
+                    }
+                    toast(context, floatingCloseFeedback().text)
                 }
             }
             root.addView(row, LinearLayout.LayoutParams(
@@ -268,12 +289,15 @@ class OverlayController private constructor(
                     MotionEvent.ACTION_UP -> {
                         if (!dragging) {
                             if (testMode) {
-                                Toast.makeText(context, "دکمه شناور کار می‌کند", Toast.LENGTH_SHORT).show()
+                                Diagnostics.log("Overlay", "test button tapped")
+                                toast(context, FEEDBACK_TEST_BUTTON_WORKS)
                                 testOverlay?.dispose()
                                 testOverlay = null
                             } else {
-                                ClickEngine.setRunning(!ClickEngine.running)
+                                val nowRunning = ClickEngine.toggleRunning()
+                                Diagnostics.log("Overlay", "floating button tapped, running=$nowRunning")
                                 refresh()
+                                toast(context, floatingToggleFeedback(ClickEngine.powered, nowRunning).text)
                             }
                         }
                         true
@@ -282,10 +306,11 @@ class OverlayController private constructor(
                 }
             })
 
+            wm.addView(root, params)
+            // Assign only after addView succeeded, so a rejected window is never reported as shown.
             panel = root
             button = btn
             status = statusTv
-            wm.addView(root, params)
         } catch (e: Exception) {
             errors.append("پنل: ${e.javaClass.simpleName} ${e.message}; ")
             Diagnostics.error("Overlay", "add panel view failed", e)
@@ -311,9 +336,9 @@ class OverlayController private constructor(
                 }
             }
             mv.visibility = View.GONE
+            wm.addView(mv, params)
             markerView = mv
             markerParams = params
-            wm.addView(mv, params)
         } catch (e: Exception) {
             // The button panel is more important than the markers; keep going.
             errors.append("نشانگر: ${e.javaClass.simpleName} ${e.message}; ")
@@ -391,5 +416,13 @@ class OverlayController private constructor(
         status = null
         markerView = null
         markerParams = null
+    }
+
+    private fun toast(context: Context, text: String) {
+        try {
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Diagnostics.error("Overlay", "toast failed", e)
+        }
     }
 }
