@@ -48,6 +48,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etStartY: EditText
     private lateinit var etLeadMs: EditText
     private lateinit var tvStatus: TextView
+    private lateinit var tvFeedback: TextView
     private lateinit var tvLog: TextView
     private lateinit var btnCapture: Button
     private lateinit var btnOverlayTest: Button
@@ -114,6 +115,8 @@ class MainActivity : AppCompatActivity() {
         etStartY = findViewById(R.id.etStartY)
         etLeadMs = findViewById(R.id.etLeadMs)
         tvStatus = findViewById(R.id.tvStatus)
+        tvFeedback = findViewById(R.id.tvFeedback)
+        tvFeedback.text = "نتیجه هر دکمه اینجا نوشته می‌شود"
         tvLog = findViewById(R.id.tvLog)
         btnCapture = findViewById(R.id.btnCapture)
         btnOverlayTest = findViewById(R.id.btnOverlayTest)
@@ -135,57 +138,62 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
-            try {
+            doAction("دسترسی دسترس‌پذیری") {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                Toast.makeText(this, "Smart Clock Clicker را در فهرست پیدا کنید و روشن کنید", Toast.LENGTH_LONG).show()
-            } catch (e: Exception) {
-                Toast.makeText(this, "صفحه دسترس‌پذیری باز نشد", Toast.LENGTH_SHORT).show()
+                ActionFeedback.ok("Smart Clock Clicker را در فهرست پیدا کنید و روشن کنید")
             }
         }
 
         btnCapture.setOnClickListener {
-            if (ScreenCaptureService.isRunning) {
-                Toast.makeText(this, "ضبط صفحه از قبل فعال است", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+            doAction("ضبط صفحه") {
+                if (ScreenCaptureService.isRunning) {
+                    ActionFeedback.ok("ضبط صفحه از قبل فعال است")
+                } else {
+                    startCaptureFlow()
+                    ActionFeedback.ok("پنجره اجازه ضبط صفحه باز شد")
+                }
             }
-            startCaptureFlow()
         }
 
         btnPowerOff.setOnClickListener {
-            Power.shutdown(this)
-            Toast.makeText(this, "کلیکر خاموش شد", Toast.LENGTH_SHORT).show()
-            refreshStatus()
+            doAction("خاموش کردن") {
+                Power.shutdown(this)
+                powerOffFeedback()
+            }
         }
 
         btnPowerOn.setOnClickListener {
-            Power.turnOn()
-            Toast.makeText(this, "کلیکر روشن شد", Toast.LENGTH_SHORT).show()
-            if (!ScreenCaptureService.isRunning) {
-                startCaptureFlow()
+            doAction("روشن کردن") {
+                Power.turnOn()
+                if (!ScreenCaptureService.isRunning) {
+                    startCaptureFlow()
+                }
+                val connected = Diagnostics.accessibilityConnected && ClockAccessibilityService.instance != null
+                powerOnFeedback(connected)
             }
-            refreshStatus()
         }
 
         btnOverlayTest.setOnClickListener {
-            if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "برای تست، اجازه «نمایش روی برنامه‌های دیگر» را بدهید", Toast.LENGTH_LONG).show()
-                openOverlaySettings()
-            } else {
-                val ok = OverlayController.showTest(this)
-                if (ok) {
-                    Toast.makeText(this, "دکمه شناور ✔ نمایش داده شد. برای بستن، روی آن بزنید.", Toast.LENGTH_LONG).show()
+            doAction("تست دکمه شناور") {
+                val permitted = Settings.canDrawOverlays(this)
+                if (!permitted) {
+                    openOverlaySettings()
+                    overlayTestFeedback(permissionGranted = false, shown = false, error = null)
                 } else {
-                    Toast.makeText(this, "دکمه شناور نمایش داده نشد: ${Diagnostics.overlayError}", Toast.LENGTH_LONG).show()
+                    val ok = OverlayController.showTest(this)
+                    overlayTestFeedback(permissionGranted = true, shown = ok, error = Diagnostics.overlayError)
                 }
             }
-            refreshStatus()
         }
 
         btnOverlayPermission.setOnClickListener {
-            if (Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "اجازه نمایش روی برنامه‌های دیگر از قبل داده شده", Toast.LENGTH_SHORT).show()
-            } else {
-                openOverlaySettings()
+            doAction("اجازه نمایش") {
+                if (Settings.canDrawOverlays(this)) {
+                    ActionFeedback.ok("اجازه نمایش روی برنامه‌های دیگر از قبل داده شده ✓")
+                } else {
+                    openOverlaySettings()
+                    ActionFeedback.ok("صفحه اجازه نمایش باز شد — کلید را روشن کنید")
+                }
             }
         }
 
@@ -195,6 +203,34 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Toast.makeText(this, "صفحه تنظیمات برنامه باز نشد", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    /**
+     * Runs a button action. Every press gives visible feedback: a Toast, the status line on this
+     * screen, and an entry in the event log. Errors also go to «آخرین خطا».
+     */
+    private fun doAction(action: String, block: () -> ActionFeedback) {
+        val fb = try {
+            block()
+        } catch (e: Exception) {
+            failureFeedback(action, e)
+        }
+        try {
+            recordFeedback(action, fb)
+        } catch (e: Exception) {
+            // Diagnostics must never block the feedback.
+        }
+        tvFeedback.text = "آخرین دکمه («$action»): ${fb.text}"
+        try {
+            Toast.makeText(this, fb.text, if (fb.isError) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            // The status line above still shows the result.
+        }
+        try {
+            refreshStatus()
+        } catch (e: Exception) {
+            Diagnostics.error("App", "status refresh failed", e)
         }
     }
 
