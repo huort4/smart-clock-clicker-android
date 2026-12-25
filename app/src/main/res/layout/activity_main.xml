@@ -40,6 +40,18 @@
             android:textColor="#0D47A1"
             android:textSize="13sp" />
 
+        <TextView
+            android:id="@+id/tvFeedback"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="#E8F5E9"
+            android:padding="10dp"
+            android:text="نتیجه هر دکمه اینجا نوشته می‌شود"
+            android:textColor="#1B5E20"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -186,6 +198,7 @@
             android:layout_marginTop="4dp"
             android:text="۲) فعال کردن ضبط صفحه" />
 
+
         <Button
             android:id="@+id/btnOverlayTest"
             android:layout_width="match_parent"
@@ -229,6 +242,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
+            android:layout_width="wrap_content"
             android:text="رویدادهای اخیر (برای رفع اشکال)"
             android:textColor="#333333"
             android:textSize="13sp"
