@@ -242,7 +242,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:layout_width="wrap_content"
             android:text="رویدادهای اخیر (برای رفع اشکال)"
             android:textColor="#333333"
             android:textSize="13sp"
