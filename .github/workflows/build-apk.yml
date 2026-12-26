@@ -56,16 +56,25 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon --console=plain
 
-      - name: Upload APK artifact
+      - name: Upload clock clicker APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: smart-clock-clicker-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Attach APK to GitHub Release (tag v*)
+      - name: Upload Keeper signal APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeper-signal-apk
+          path: keeper/build/outputs/apk/debug/keeper-debug.apk
+          if-no-files-found: error
+
+      - name: Attach APKs to GitHub Release (tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            app/build/outputs/apk/debug/app-debug.apk
+            keeper/build/outputs/apk/debug/keeper-debug.apk
           generate_release_notes: true

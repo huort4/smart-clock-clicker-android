@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "SmartClockClicker"
 include(":app")
+include(":keeper")
