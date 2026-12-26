@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Keeper Signal</string>
+    <string name="accessibility_description">برای خواندن قیمت و برچسب‌های محور نمودار Keeper و نمایش کارت سیگنال روی صفحه استفاده می‌شود. این سرویس هیچ دکمه‌ای را لمس نمی‌کند و سفارشی نمی‌فرستد.</string>
+</resources>
